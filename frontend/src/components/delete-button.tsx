@@ -10,7 +10,6 @@ export default function DeleteButton({ onClick }: { onClick?: () => void }) {
     const deleteImgRef = useRef<HTMLImageElement>(null);
     const deleteImgRedRef = useRef<HTMLImageElement>(null);
 
-    // Animation tween for hover effect 
     const tween = () =>
         tl.set(deleteImgRedRef.current, { display: "block" })
             .set(deleteImgRef.current, { display: "none" })

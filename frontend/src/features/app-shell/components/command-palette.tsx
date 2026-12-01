@@ -32,14 +32,12 @@ export default function CommandPalette() {
         isQuickPaste, requestQuickPaste,
     } = useClips()
 
-    // Close palette when HowToUseDialog opens so it doesn't cover it
     useEffect(() => {
         if (showHowToUse) setOpen(false)
     }, [showHowToUse])
 
     useEffect(() => { GetPlatform().then(setPlatform).catch(() => {}) }, [])
 
-    // Ctrl+K or Ctrl+Shift+P toggles the palette - Escape is handled by Dialog
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
             const isOpenCmd =
@@ -65,7 +63,6 @@ export default function CommandPalette() {
             icon: <Search className="h-4 w-4" />,
             action: () => {
                 setOpen(false);
-                // Dispatch Ctrl+F so page.tsx's handler shows the search bar if hidden
                 window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, key: 'f', bubbles: true }));
             },
         },
@@ -126,7 +123,6 @@ export default function CommandPalette() {
             <DialogContent className="bg-transparent! shadow-none border-0 p-0 w-[90vw] max-w-sm">
                 <div className="setting-dialog relative w-full h-screen! sm:h-[90vh]! max-h-100 rounded-sm overflow-hidden">
                     <ScrollArea className="relative z-1 h-full pt-6 px-6 pb-4">
-                        {/* Search input */}
                         <div className="flex items-center gap-2 pb-3 border-b border-amber-600/20">
                             <Search className="h-4 w-4 text-amber-700/50 shrink-0" />
                             <input
@@ -140,7 +136,6 @@ export default function CommandPalette() {
                             <kbd className="text-[10px] text-muted-foreground ml-auto opacity-50 shrink-0">esc</kbd>
                         </div>
 
-                        {/* Command list */}
                         <div className="py-2">
                             {["clipboard", "display", "settings"].map(cat => {
                                 const items = filtered.filter(c => c.category === cat)
@@ -173,7 +168,6 @@ export default function CommandPalette() {
                             )}
                         </div>
 
-                        {/* Footer */}
                         <div className="flex items-center gap-4 pt-2 border-t border-amber-600/20 text-[10px] text-muted-foreground">
                             <span>↑↓ navigate</span>
                             <span>↵ select</span>
@@ -188,7 +182,6 @@ export default function CommandPalette() {
         </>)
 }
 
-// Render HowToUseDialog in a portal so it survives palette unmount
 const HowToUsePortal = ({ platform, show, onClose }: { platform: string; show: boolean; onClose: (v: boolean) => void }) => {
     if (!show) return null
     return createPortal(

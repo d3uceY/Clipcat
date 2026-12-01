@@ -8,8 +8,6 @@ interface ClipListItemProps {
     clip: Clip
     isSelected?: boolean
     index?: number
-    // Stable callbacks from the parent (identity never changes) - index/id are passed
-    // as plain values instead of the parent baking a new closure per item per render.
     onSelect?: (index: number) => void
     onPasteReady?: (id: string, fn: () => Promise<void>) => void
 }
@@ -19,12 +17,10 @@ function ClipListItem({ clip, isSelected = false, index, onSelect, onPasteReady 
     const { isDeleted, paste, togglePin, remove } = useClipActions(clip)
     const itemRef = useRef<HTMLDivElement>(null)
 
-    // Register paste callback with parent so Enter key can trigger it
     useEffect(() => {
         onPasteReady?.(clip.id, paste)
     }, [clip.id, paste, onPasteReady])
 
-    // Keep the selected item in view while navigating with arrow keys
     useEffect(() => {
         if (isSelected) itemRef.current?.scrollIntoView({ block: 'nearest' })
     }, [isSelected])
@@ -42,7 +38,6 @@ function ClipListItem({ clip, isSelected = false, index, onSelect, onPasteReady 
             onClick={() => { if (index !== undefined) onSelect?.(index); paste() }}
             onMouseEnter={() => { if (index !== undefined) onSelect?.(index) }}
         >
-            {/* Content */}
             {clip.type === "image" && clip.image ? (
                 <img
                     src={`data:image/png;base64,${clip.image}`}
@@ -56,11 +51,6 @@ function ClipListItem({ clip, isSelected = false, index, onSelect, onPasteReady 
                 </p>
             )}
 
-            {/* Actions - the pin stays visible and red while the clip is pinned
-                (so the pinned state is always obvious); otherwise the actions
-                only appear on hover. Delete is always hover-only. The pin button
-                doubles as the pinned indicator because content-visibility's paint
-                containment clips anything drawn outside the row box. */}
             <div
                 className="absolute top-2 right-2 flex items-center gap-0.5"
                 onClick={(e) => e.stopPropagation()}

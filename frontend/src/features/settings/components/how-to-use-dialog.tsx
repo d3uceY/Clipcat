@@ -171,7 +171,6 @@ export default function HowToUseDialog({ platform, onOpen, hasSeenHowToUse = tru
                     <ScrollArea className="relative z-1 h-full pt-6 px-6 pb-4">
                         <DialogTitle className="text-lg text-center mb-4">How to Use Clipcat</DialogTitle>
                         <div className="space-y-4 pb-2">
-                        {/* Features */}
                         <div className="space-y-3">
                             {features.map(({ icon, title, desc }) => (
                                 <div key={title} className="flex gap-3 text-sm">
@@ -185,7 +184,6 @@ export default function HowToUseDialog({ platform, onOpen, hasSeenHowToUse = tru
                             ))}
                         </div>
 
-                        {/* Keyboard Shortcuts */}
                         <div>
                             <img src="/separator.svg" alt="" className="w-full my-3 opacity-70" />
                             <p className="text-sm font-bold mb-3">Keyboard Shortcuts</p>

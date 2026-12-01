@@ -9,10 +9,6 @@ interface ImageLightboxProps {
     onClose: () => void
 }
 
-// Full-screen image lightbox rendered via a portal so it sits above all other
-// layers (dialogs, overlays, etc.) regardless of stacking context.
-// Escape is intercepted in the capture phase so it closes the lightbox first
-// without also triggering the parent Dialog's own Escape handler.
 export default function ImageLightbox({ src, alt = "Image", open, hideContent = false, onClose }: ImageLightboxProps) {
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         if (e.key === "Escape") {

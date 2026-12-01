@@ -7,5 +7,5 @@ export interface Clip {
   type: string;
   label: string;
   isHidden: boolean;
-  source?: string; // "local" (default) or "network"
+  source?: string; 
 }

@@ -12,7 +12,6 @@ function LabelFilterBar() {
     const btnRef = useRef<HTMLButtonElement>(null)
     const dropdownRef = useRef<HTMLDivElement>(null)
 
-    // Close on outside click - checks both the trigger container AND the portal dropdown
     useEffect(() => {
         if (!open) return
         const handler = (e: MouseEvent) => {
@@ -49,14 +48,12 @@ function LabelFilterBar() {
 
     return (
         <div ref={containerRef} className="relative">
-            {/* Trigger */}
             <button
                 ref={btnRef}
                 onClick={handleToggle}
                 className="hand-drawn-btn lined thin flex items-center gap-2 px-3 py-1.5 text-xs bg-[#F9F5E6] text-amber-950 transition-all hover:bg-amber-100 relative top-2"
             >
                 <Tag className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                {/* Full label text on lg+, icon-only below lg */}
                 <span className="hidden lg:inline font-medium text-sm">{label}</span>
                 {activeLabels.length > 0 && (
                     <span className="flex items-center justify-center h-4 w-4 rounded-full bg-amber-300 text-amber-900 text-[10px] font-bold leading-none">
@@ -68,7 +65,6 @@ function LabelFilterBar() {
                 />
             </button>
 
-            {/* Dropdown panel - rendered in a portal so it's never clipped by overflow:hidden ancestors */}
             {open && dropdownStyle && createPortal(
                 <div
                     ref={dropdownRef}

@@ -45,12 +45,16 @@ func main() {
 	})
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Clipcat",
-		Width:            600,
-		Height:           450,
-		MinWidth:         300,
-		MinHeight:        300,
-		Frameless:        frameless,
+		Title:     "Clipcat",
+		Width:     600,
+		Height:    450,
+		MinWidth:  300,
+		MinHeight: 300,
+		Frameless: frameless,
+		// Open full screen. Width/Height stay as the restored size used when the
+		// user un-maximises; Mini Clip / Quick Paste still un-maximise and resize
+		// the window at runtime (see makeMiniClip in app.go).
+		StartState:       application.WindowStateMaximised,
 		BackgroundColour: application.NewRGBA(245, 245, 240, 255),
 	})
 

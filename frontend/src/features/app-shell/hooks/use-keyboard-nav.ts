@@ -31,12 +31,10 @@ export function useKeyboardNav({
 
     const handleSelect = useCallback((index: number) => setSelectedIndex(index), [])
 
-    // Build flat clip array matching render order
     const flatClips = [...filteredClips.pinned, ...filteredClips.recent]
 
     const flatClipCount = flatClips.length
 
-    // Reset selection when clips or search change
     useEffect(() => {
         setSelectedIndex(-1)
     }, [filteredClips])
@@ -60,8 +58,6 @@ export function useKeyboardNav({
                 e.preventDefault()
                 if (navCooldown && searchVisible) return
                 if (isMiniClip || isQuickPaste) {
-                    // Utility modes: a shown-but-unfocused bar gets focused;
-                    // an already-focused bar gets closed; a hidden bar opens.
                     if (searchVisible) {
                         if (document.activeElement === searchInputRef.current) {
                             toggleSearchVisible()

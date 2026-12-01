@@ -37,12 +37,10 @@ interface ClipContextType {
   getClips: () => Promise<void>;
   addClip: (content: string, pinned: boolean) => Promise<void>;
   renameClip: (id: string, label: string) => Promise<void>;
-  // Labels
   distinctLabels: string[];
   activeLabels: string[];
   toggleLabelFilter: (label: string) => void;
   clearLabelFilters: () => void;
-  // Sensitive / hidden clips
   autoHideSensitive: boolean;
   toggleAutoHideSensitive: () => Promise<void>;
   unhideClip: (id: string) => Promise<void>;
@@ -55,25 +53,19 @@ interface ClipContextType {
   isStartup: boolean;
   toggleStartup: () => Promise<void>;
   toggleHideContent: () => void;
-  // Capture pause
   isPaused: boolean;
   togglePause: () => Promise<void>;
-  // Ignore list
   ignoreList: string[];
   addIgnoreEntry: (name: string) => Promise<void>;
   removeIgnoreEntry: (name: string) => Promise<void>;
-  // Ghost Mode
   isQuickPaste: boolean;
   toggleQuickPaste: () => Promise<void>;
-  // Quick Paste confirmation dialog (shared between command palette & settings)
   showQuickPasteConfirm: boolean;
   requestQuickPaste: () => void;
   cancelQuickPaste: () => void;
   confirmQuickPaste: () => Promise<void>;
-  // Always on Top
   isAlwaysOnTop: boolean;
   toggleAlwaysOnTop: () => Promise<void>;
-  // Smart Position (cursor-aware placement on Quick Paste summon)
   isCursorSnap: boolean;
   toggleCursorSnap: () => Promise<void>;
 }
@@ -102,7 +94,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
   const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(false);
   const [isCursorSnap, setIsCursorSnap] = useState(true);
 
-  // Distinct labels derived from loaded clips - reactive, zero extra DB calls.
   const distinctLabels = useMemo(() => {
     const set = new Set<string>();
     for (const c of clips.pinned) { if (c.label) set.add(c.label); }
@@ -112,7 +103,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
 
   const [activeLabels, setActiveLabels] = useState<string[]>([]);
 
-  // Prune selected filters when their label no longer exists.
   useEffect(() => {
     setActiveLabels(prev => {
       const next = prev.filter(l => distinctLabels.includes(l));
@@ -128,25 +118,18 @@ export function ClipProvider({ children }: { children: ReactNode }) {
 
   const clearLabelFilters = useCallback(() => setActiveLabels([]), []);
 
-  /* ===============================
-        GHOST MODE FUNCTIONS
-       ===============================
-    */
   const toggleQuickPaste = async () => {
     const next = !isQuickPaste;
     await SetQuickPaste(next);
     setIsQuickPaste(next);
-    // Enabling quick paste is incompatible with always-on-top
     if (next && isAlwaysOnTop) {
       await SetAlwaysOnTop(false);
       setIsAlwaysOnTop(false);
     }
   };
 
-  /** Called when the user clicks "Enable Quick Paste" from settings or command palette. */
   const requestQuickPaste = useCallback(async () => {
     if (isQuickPaste) {
-      // Already on - just toggle off directly
       await toggleQuickPaste();
       if (isMiniClip) await toggleMiniClip();
     } else {
@@ -158,7 +141,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     setShowQuickPasteConfirm(false);
   }, []);
 
-  /** Called when the user confirms Quick Paste in the dialog. Enables QP, mini clip, hides window. */
   const confirmQuickPaste = useCallback(async () => {
     setShowQuickPasteConfirm(false);
     playSound('/sounds/switch-off.mp3', soundOn, 1);
@@ -172,33 +154,20 @@ export function ClipProvider({ children }: { children: ReactNode }) {
       await MakeMiniClip(true);
       setIsMiniClip(true);
     }
-    // Window.Hide() is called by the component after confirm
   }, [isAlwaysOnTop, isMiniClip, soundOn]);
 
-  /* ===============================
-        ALWAYS ON TOP FUNCTIONS
-       ===============================
-    */
   const toggleAlwaysOnTop = async () => {
     const next = !isAlwaysOnTop;
     await SetAlwaysOnTop(next);
     setIsAlwaysOnTop(next);
   };
 
-  /* ===============================
-        SMART POSITION FUNCTIONS
-       ===============================
-    */
   const toggleCursorSnap = async () => {
     const next = !isCursorSnap;
     await SetCursorSnap(next);
     setIsCursorSnap(next);
   };
 
-  /* ===============================
-        CAPTURE PAUSE FUNCTIONS
-       ===============================
-    */
   const togglePause = async () => {
     if (isPaused) {
       await ResumeCapture();
@@ -209,10 +178,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  /* ===============================
-        IGNORE LIST FUNCTIONS
-       ===============================
-    */
   const loadIgnoreList = async () => {
     const list = await GetIgnoreList();
     setIgnoreList(list ?? []);
@@ -228,10 +193,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     await loadIgnoreList();
   };
 
-  /* ===============================
-        STARTUP FUNCTIONS     
-       ===============================
-    */
   const checkStartup = async () => {
     await IsStartupEnabled().then((res) => {
       setIsStartup(res);
@@ -250,10 +211,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  /* ===============================
-        MINI CLIP FUNCTIONS     
-       ===============================
-    */
   const toggleMiniClip = useCallback(async () => {
     const turningOff = isMiniClip;
     await MakeMiniClip(!isMiniClip).then(() => {
@@ -264,28 +221,20 @@ export function ClipProvider({ children }: { children: ReactNode }) {
       setIsMiniClip(res);
     });
 
-    // Mini clip mode enables always-on-top; turning it off disables it
     if (!turningOff) {
-      // Turning ON mini clip → also enable always-on-top
       await SetAlwaysOnTop(true);
       setIsAlwaysOnTop(true);
     } else {
-      // Turning OFF mini clip → also disable always-on-top
       await SetAlwaysOnTop(false);
       setIsAlwaysOnTop(false);
     }
 
-    // Quick paste requires mini clip - turn it off when mini clip is disabled
     if (turningOff && isQuickPaste) {
       await SetQuickPaste(false);
       setIsQuickPaste(false);
     }
   }, [isMiniClip, isQuickPaste]);
 
-  /* ===============================
-        CLIP OPS FUNCTIONS     
-       ===============================
-    */
 
   const getClips = async () => {
     return GetClips().then((data) => {
@@ -302,7 +251,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
 
   const addClip = async (content: string, pinned: boolean) => {
     await AddClip(content, pinned);
-    // AddClip emits clip:added / clip:pruned events that update state reactively.
   };
 
   const renameClip = async (id: string, label: string) => {
@@ -324,7 +272,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
 
   const unhideClip = async (id: string) => {
     await UnhideClip(clipId(id));
-    // Optimistic update - the event also covers us.
     setClips((prev) => {
       const update = (clips: Clip[]) =>
         clips.map((c) => c.id === id ? { ...c, isHidden: false } : c);
@@ -341,10 +288,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  /* ===============================
-       HIDE CONTENT OPS FUNCTIONS
-      ===============================
-   */
   const toggleHideContent = useCallback(() => {
     setHideContent((prev) => {
       localStorage.setItem("hideContent", (!prev).toString());
@@ -352,10 +295,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /* ===============================
-       SOUND OPS FUNCTIONS
-      ===============================
-   */
   const toggleSound = useCallback(() => {
     setSoundOn((prev) => {
       localStorage.setItem("soundOn", (!prev).toString());
@@ -363,10 +302,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /* ===============================
-        RUN FUNCTIONS ON APP LOAD 
-       ===============================
-    */
   useEffect(() => {
     checkStartup();
     getClips();
@@ -478,10 +413,6 @@ export function ClipProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  /* ===============================
-        SHORTCUT KEYS LISTENER
-       ===============================
-    */
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey) {
@@ -508,52 +439,40 @@ export function ClipProvider({ children }: { children: ReactNode }) {
   return (
     <ClipContext.Provider
       value={{
-        // CLIP OPERATIONS
         clips,
         clipsLoaded,
         getClips,
         addClip,
         renameClip,
-        // LABEL OPERATIONS
         distinctLabels,
         activeLabels,
         toggleLabelFilter,
         clearLabelFilters,
-        // SENSITIVE / HIDDEN CLIPS
         autoHideSensitive,
         toggleAutoHideSensitive,
         unhideClip,
         hideClip,
-        // SOUND OPERATIONS
         soundOn,
         toggleSound,
-        // PRIVACY OPERATIONS
         hideContent,
         toggleHideContent,
-        // MINI CLIP OPERATIONS
         isMiniClip,
         toggleMiniClip,
-        // STARTUP OPERATIONS
         isStartup,
         toggleStartup,
-        // CAPTURE PAUSE
         isPaused,
         togglePause,
-        // IGNORE LIST
         ignoreList,
         addIgnoreEntry: addToIgnoreList,
         removeIgnoreEntry: removeFromIgnoreList,
-        // GHOST MODE
         isQuickPaste,
         toggleQuickPaste,
         showQuickPasteConfirm,
         requestQuickPaste,
         cancelQuickPaste,
         confirmQuickPaste,
-        // ALWAYS ON TOP
         isAlwaysOnTop,
         toggleAlwaysOnTop,
-        // SMART POSITION
         isCursorSnap,
         toggleCursorSnap,
       }}

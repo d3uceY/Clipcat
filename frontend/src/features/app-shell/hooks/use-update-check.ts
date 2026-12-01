@@ -49,19 +49,16 @@ export function useUpdateCheck() {
     const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
     const [showUpdateDialog, setShowUpdateDialog] = useState(false)
 
-    // Fetch current app version on mount
     useEffect(() => {
         GetVersion().then(setVersion).catch(err => console.error("Failed to get version:", err))
     }, [])
 
-    // Initialize browser notifications
     useEffect(() => {
         if ('Notification' in window && Notification.permission === 'default') {
             Notification.requestPermission().catch(() => { })
         }
     }, [])
 
-    // Check for updates once version is loaded
     useEffect(() => {
         if (!version) return
         const run = async () => {

@@ -9,23 +9,17 @@ import type { Clip } from "@/features/clips/types"
 
 interface ClipContentDialogProps {
     children: React.ReactNode
-    /** Existing clip to edit. Omit to add a new clip instead. */
     clip?: Clip
     triggerClassName?: string
     className?: string
 }
 
-/**
- * The one text-editor dialog. Pass `clip` to edit that clip, omit it to add a
- * new one (the only difference is the pin-on-create toggle and where save goes).
- */
 export default function ClipContentDialog({ children, clip, triggerClassName, className }: ClipContentDialogProps) {
     const [open, setOpen] = useState(false)
     const [content, setContent] = useState(clip?.content ?? "")
     const [isPinned, setIsPinned] = useState(false)
     const { addClip } = useClips()
 
-    // Editing works on the full text - the card only carries a truncated preview.
     useEffect(() => {
         if (!clip) return
         if (open) {
@@ -62,7 +56,6 @@ export default function ClipContentDialog({ children, clip, triggerClassName, cl
                 {children}
             </DialogTrigger>
             <DialogContent showCloseButton={false} className={`hand-drawn lined thin p-6 bg-[#F9F5E6] max-w-md border-0 sm:rounded-none ${className}`}>
-                {/* Pin option - new clips only */}
                 {!clip && (
                     <div className="flex justify-end mb-2">
                         <button
@@ -78,7 +71,6 @@ export default function ClipContentDialog({ children, clip, triggerClassName, cl
                     </div>
                 )}
 
-                {/* Content Input */}
                 <textarea
                     className="w-full min-h-37.5 bg-transparent resize-none outline-none text-foreground placeholder:text-muted-foreground/50 border-b border-dashed border-gray-400"
                     placeholder="Type your clip content here..."
@@ -87,7 +79,6 @@ export default function ClipContentDialog({ children, clip, triggerClassName, cl
                     autoFocus
                 />
 
-                {/* Actions */}
                 <div className="flex justify-end gap-2 mt-4">
                     <button
                         onClick={handleCancel}

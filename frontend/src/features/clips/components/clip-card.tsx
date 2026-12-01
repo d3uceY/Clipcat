@@ -41,7 +41,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
     const { hideContent, isMiniClip, renameClip, distinctLabels, unhideClip, hideClip } = useClips()
     const relativeTime = useRelativeTime(clip.createdAt)
     const linkedContent = useMemo(() => insertLinks(clip.content), [clip.content])
-    // Full text for the detail dialog - falls back to the preview while loading.
     const fullLinkedContent = useMemo(() => insertLinks(fullContent ?? clip.content), [fullContent, clip.content])
 
     const labelSuggestions = useMemo(() => {
@@ -67,7 +66,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
         GetClipImage(id).then(setFullImage).catch(() => { })
     }, [dialogOpen, clip.id, clip.type])
 
-    // Fetch full text when the detail dialog opens (the card only holds a preview)
     useEffect(() => {
         if (!dialogOpen || clip.type !== "text") { setFullContent(null); return }
         getFullText(clip.id).then(setFullContent).catch(() => { })
@@ -154,7 +152,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                 ref={cardRef}
                 className={`group/card hand-drawn lined thin p-3 bg-[#F9F5E6] relative flex flex-col${clip.isHidden ? " ring-1 ring-amber-500/30" : ""}${isEditingLabel ? " z-50" : ""}`}
             >
-                {/* Pin indicator */}
                 {type === "pinned" && (
                     <div className="h-10 -top-5 right-[40%] absolute z-20">
                         <img src="pin.png" alt="pin-img" className="h-full" />
@@ -162,7 +159,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     </div>
                 )}
 
-                {/* Shield floating button */}
                 {clip.isHidden ? (
                     <button
                         onClick={() => unhideClip(clip.id)}
@@ -182,7 +178,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     </button>
                 )}
 
-                {/* Pin floating button - left side */}
                 <button
                     onClick={togglePin}
                     className={`absolute -top-2 -left-2 z-20 p-1.5 rounded-full border shadow-sm transition-all opacity-0 group-hover/card:opacity-100 ${
@@ -195,7 +190,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     <Pin className={`h-3 w-3 ${clip.isPinned ? "fill-current" : ""}`} />
                 </button>
 
-                {/* Tag floating button - below shield, opens/closes label input */}
                 <button
                     onClick={isEditingLabel ? cancelLabelEditing : startEditingLabel}
                     onMouseDown={isEditingLabel ? (e) => e.preventDefault() : undefined}
@@ -209,7 +203,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     {isEditingLabel ? <X className="h-3 w-3" /> : <Tag className="h-3 w-3" />}
                 </button>
 
-                {/* Header - network indicator on left, time on right */}
                 <div className="mb-3 flex items-start justify-between shrink-0">
                     <div className="flex items-center gap-1.5">
                         {clip.source === "network" && (
@@ -221,7 +214,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     <span className="text-xs text-muted-foreground md:hidden">{relativeTime}</span>
                 </div>
 
-                {/* Label badge - shown when not editing */}
                 {clip.label && !isEditingLabel && (
                     <div className="flex items-center gap-1 text-[11px] text-amber-700/60 mb-1.5 shrink-0">
                         <Tag className="h-3 w-3 shrink-0" />
@@ -229,7 +221,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     </div>
                 )}
 
-                {/* Label input - grid 0fr→1fr for height transition */}
                 <div className="relative shrink-0">
                     <div
                         className={`grid overflow-hidden [transition:grid-template-rows_0.2s_ease]${isEditingLabel ? " grid-rows-[1fr]" : " grid-rows-[0fr]"}`}
@@ -250,7 +241,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                             </div>
                         </div>
                     </div>
-                    {/* Suggestions - absolutely positioned so they never affect card layout */}
                     {isEditingLabel && labelSuggestions.length > 0 && (
                         <div className="absolute top-full left-0 right-0 z-60 mt-0.5 bg-[#F9F5E6] border border-dashed border-amber-600/50 shadow-lg overflow-hidden">
                             <ScrollArea className="max-h-40">
@@ -284,7 +274,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     )}
                 </div>
 
-                {/* Content */}
                 <div
                     className={`flex-1 min-h-0 overflow-hidden cursor-pointer hover:scale-95 transition-transform ${hideContent ? "hard-to-read" : ""}`}
                     onClick={(e) => {
@@ -308,7 +297,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                     )}
                 </div>
 
-                {/* Footer: timestamp + sensitive indicator + action buttons */}
                 <div className="flex flex-col-reverse gap-2 justify-between mt-2 shrink-0">
                     <div className="flex items-center gap-2">
                         {clip.isHidden && (
@@ -318,7 +306,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                         )}
                         <span className="hidden text-xs text-muted-foreground md:block">{relativeTime}</span>
                     </div>
-                    {/* Buttons invisible until hover - still take up space */}
                     <div className="flex gap-2 opacity-0 group-hover/card:opacity-100 transition-opacity">
                         <button
                             onClick={copy}
@@ -359,7 +346,6 @@ function ClipCard({ clip, type, tourId, initialVisible = true }: ClipCardProps) 
                 </div>
             </div>
 
-            {/* Detail dialog */}
             {dialogOpen && (
                 <Dialog open={dialogOpen} onOpenChange={(open) => {
                     setDialogOpen(open)

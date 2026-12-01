@@ -3,10 +3,6 @@ import { useState, useRef, useCallback, useEffect } from "react"
 const RESTORE_DELAY = 900
 const COOLDOWN_EXTRA = 150
 
-/**
- * Temporarily hides the sticky search bar while arrow-key navigating,
- * without clearing the typed filter. The bar reappears once navigation pauses.
- */
 export function useNavHide(searchVisible: boolean) {
     const [navHideActive, setNavHideActive] = useState(false)
     const [navCooldown, setNavCooldown] = useState(false)
@@ -28,7 +24,6 @@ export function useNavHide(searchVisible: boolean) {
         }, RESTORE_DELAY + COOLDOWN_EXTRA)
     }, [])
 
-    // Genuine close (Ctrl+F / toggle button) cancels any pending restore
     useEffect(() => {
         if (!searchVisible) {
             if (timerRef.current) clearTimeout(timerRef.current)

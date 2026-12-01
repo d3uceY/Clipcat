@@ -7,13 +7,6 @@ import { getFullText } from "@/features/clips/utils/get-full-text"
 import { useClips } from "@/contexts/ClipContext"
 import { playSound } from "@/utils/play-sound"
 
-/**
- * Copy / paste / pin / delete for one clip. Both the full-screen card and the
- * Mini Clip list row drive the same actions, so they live here once.
- *
- * `isDeleted` is true while a delete is in flight (the caller hides the card);
- * callers that want the copied-flash use `copied`.
- */
 export function useClipActions(clip: Clip) {
     const { soundOn } = useClips()
     const [isDeleted, setIsDeleted] = useState(false)
@@ -24,7 +17,6 @@ export function useClipActions(clip: Clip) {
         return () => { if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current) }
     }, [])
 
-    /** Copy the clip back to the system clipboard. */
     const copy = useCallback(async () => {
         playSound("/sounds/paper-copy.wav", soundOn, 1)
         try {
@@ -42,10 +34,6 @@ export function useClipActions(clip: Clip) {
         } catch (err) { console.error("Failed to copy:", err) }
     }, [clip, soundOn])
 
-    /**
-     * Paste the clip into the window that was focused before Clipcat. Images go
-     * through the Web Clipboard API (FocusAndPaste), text through the Go side.
-     */
     const paste = useCallback(async () => {
         playSound("/sounds/paper-copy.wav", soundOn, 1)
         try {

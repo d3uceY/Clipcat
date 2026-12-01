@@ -111,7 +111,6 @@ export default function AboutDialog({ version, updateAvailable }: AboutDialogPro
                             </p>
                         )}
 
-                        {/* How to Use */}
                         <div>
                             <HowToUseDialog
                                 platform={platform}
@@ -123,7 +122,6 @@ export default function AboutDialog({ version, updateAvailable }: AboutDialogPro
                             />
                         </div>
 
-                        {/* Report an issue / improvement */}
                         <div>
                             <button
                                 onClick={openIssueTracker}

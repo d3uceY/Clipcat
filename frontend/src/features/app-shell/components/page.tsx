@@ -36,11 +36,8 @@ function PageContent() {
     const searchBarRef = useRef<HTMLDivElement>(null)
     const searchToggleBtnRef = useRef<HTMLButtonElement>(null)
 
-    // --- Hooks: extracted logic (testable without rendering) ---
 
     const { version, updateInfo, showUpdateDialog, setShowUpdateDialog, checkForUpdates } = useUpdateCheck()
-    // Debounce the query fed to the backend search so it only runs once the
-    // user pauses typing (~200ms), not on every keystroke.
     const debouncedSearchQuery = useDebounce(searchQuery, 200)
     const filteredClips = useSearchClips({ clips, searchQuery: debouncedSearchQuery, activeLabels, showSensitive })
 
@@ -61,9 +58,7 @@ function PageContent() {
         searchInputRef,
     })
 
-    // --- Effects: render-tied concerns ---
 
-    // Track md breakpoint (768px)
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 767px)")
         setIsSmallScreen(mq.matches)
@@ -72,18 +67,10 @@ function PageContent() {
         return () => mq.removeEventListener("change", onChange)
     }, [])
 
-    // Typing in search filters the list - jump back to the top so the first
-    // matching clip is visible.
     useEffect(() => {
         window.scrollTo(0, 0)
     }, [searchQuery])
 
-    // Quick Paste re-summon (Ctrl+Shift+V after a paste hid the window): jump
-    // to the Recent section so the freshest clips are in view, and focus the
-    // most recent clip - the one at the top of the section.
-    //
-    // A ref (reassigned on every render) lets the handler read fresh clip data
-    // without re-subscribing to the event whenever the clips list changes.
     const recentFocusIndexRef = useRef(-1)
     recentFocusIndexRef.current =
         filteredClips.recent.length > 0 ? filteredClips.pinned.length : -1
@@ -98,7 +85,6 @@ function PageContent() {
         return off
     }, [handleSelect])
 
-    // Close sticky search bar when clicking outside it (and outside its toggle button)
     useEffect(() => {
         if (!searchVisible) return
         const handlePointerDown = (e: PointerEvent) => {
@@ -111,19 +97,11 @@ function PageContent() {
         return () => document.removeEventListener('pointerdown', handlePointerDown)
     }, [searchVisible])
 
-    // Keep the latest "utility mode" flag for the entrance animation without
-    // re-running it when the mode flips (so exiting Mini Clip back into full
-    // screen never replays the curtain).
     const utilityModeRef = useRef(false)
     utilityModeRef.current = isMiniClip || isQuickPaste
 
-    // Curtain entrance animation
     useGSAP(() => {
         if (!clipsLoaded) return;
-        // Mini Clip / Quick Paste are utility modes - skip the paper-curtain
-        // entrance entirely. Once the window is hidden to the tray the WebView
-        // stops ticking rAF, so a running timeline stalls mid-flight and
-        // resumes on the next hotkey summon (the "freezes at first" jank).
         if (utilityModeRef.current) {
             setCurtainsDone(true)
             return
@@ -156,18 +134,12 @@ function PageContent() {
             .to('h1, .torn-input', { rotation: 0, duration: 0.3, ease: "power2.out" })
     }, [clipsLoaded])
 
-    // Entering Mini Clip or Quick Paste: hard-stop and clean up every
-    // animation at the mode switch. A window hidden to the tray leaves rAF
-    // throttled, so any in-flight timeline stalls and would resume frozen on
-    // the next re-show - killing it here keeps the first paint after a hotkey
-    // summon clean.
     useEffect(() => {
         if (!isMiniClip && !isQuickPaste) return
         killAllAnimations()
         setCurtainsDone(true)
     }, [isMiniClip, isQuickPaste])
 
-    // Sticky search bar GSAP animation
     useGSAP(() => {
         const bar = searchBarRef.current
         if (!bar) return
@@ -189,20 +161,22 @@ function PageContent() {
         }
     }, [searchVisible, barShown])
 
-    // Onboarding tour
-    useEffect(() => {
-        if (!hasSeenTour()) {
-            const t = setTimeout(startTour, 2200)
-            return () => clearTimeout(t)
-        }
-    }, [])
+    const tourEligibleRef = useRef<boolean | null>(null)
 
-    // --- Render ---
+    useEffect(() => {
+        if (!clipsLoaded) return
+        if (tourEligibleRef.current === null) {
+            tourEligibleRef.current = clips.pinned.length === 0 && clips.recent.length === 0
+        }
+        if (!tourEligibleRef.current || hasSeenTour()) return
+        const t = setTimeout(startTour, 2200)
+        return () => clearTimeout(t)
+    }, [clipsLoaded, clips.pinned.length, clips.recent.length])
+
 
     return (
         <main className=" bg-background p-6 md:p-10">
 
-            {/* First-load update notification dialog */}
             <Dialog open={showUpdateDialog} onOpenChange={setShowUpdateDialog}>
                 <DialogContent showCloseButton={false} className="hand-drawn lined thin p-6 bg-[#F9F5E6] max-w-sm border-0 sm:rounded-none">
                     <div className="flex flex-col gap-4">
@@ -235,7 +209,6 @@ function PageContent() {
                 </DialogContent>
             </Dialog>
 
-            {/* Draggable title bar */}
             <div className="fixed z-10 top-1 left-0 right-0 h-10 cursor-grab" style={{ '--wails-draggable': 'drag' } as React.CSSProperties}></div>
             <WindowControls updateAvailable={updateInfo} onCheckUpdate={checkForUpdates} />
             <CommandPalette />
@@ -246,7 +219,6 @@ function PageContent() {
                 </>
             )}
 
-            {/* pussy cat image */}
             <div className={`h-[20vh] min-h-25 max-h-50 pussy fixed bottom-0 -left-6 z-1${isMiniClip ? " hidden" : ""}`}>
                 {(searchFocused && searchQuery.length > 0) || (filteredClips.pinned.length === 0 && filteredClips.recent.length === 0) ?
                     (<img src="/pussy-nothing.png" alt="pussy" className="block h-full pussy-nothing" />)
@@ -259,9 +231,7 @@ function PageContent() {
             </div>
             <div className="margin"></div>
             <div className="mx-auto max-w-6xl">
-                {/* Header: info (left), search (center), label filter (right) */}
                 <div className="mb-10 flex items-center gap-4 justify-between">
-                    {/* Left - about / version or command palette trigger */}
                     {!isSmallScreen && !isMiniClip ? (
                         <div className="shrink-0">
                             <div id="tour-about" className="items-center gap-2 sm:flex">
@@ -286,7 +256,6 @@ function PageContent() {
                         </div>
                     )}
 
-                    {/* Center - search (full bar in normal mode only) */}
                     {!(isSmallScreen || isMiniClip || isQuickPaste) && (
                         <div className="relative flex-1 max-w-md torn-input mx-auto">
                             <div className="tape-1 absolute -top-3 left-0 h-12 w-4 bg-yellow-200/40 rotate-45 rounded-sm shadow-sm"></div>
@@ -316,7 +285,6 @@ function PageContent() {
                         </div>
                     )}
 
-                    {/* Right - search toggle + quick paste + sensitive toggle + label filter */}
                     <div className="shrink-0 flex items-center gap-2">
                         {(isSmallScreen || isMiniClip || isQuickPaste) && (
                             <button
@@ -363,9 +331,6 @@ function PageContent() {
                     </div>
                 </div>
 
-                {/* Sticky search bar - small screen / mini/quickpaste mode */}
-                {/* Outer wrapper stays 0-height so it never reserves flow space (stuck or not);
-                    overflow-visible lets the animated bar overlay the content below instead of pushing it down. */}
                 {(isSmallScreen || isMiniClip || isQuickPaste) && (
                     <div
                         ref={searchBarRef}
@@ -401,7 +366,6 @@ function PageContent() {
                     </div>
                 )}
 
-                {/* Pinned Section */}
                 {filteredClips.pinned.length > 0 && (
                     <section className={isMiniClip ? "mb-4" : "mb-12"}>
                         <div className="flex items-center gap-8 mb-4">
@@ -431,7 +395,6 @@ function PageContent() {
                     </section>
                 )}
 
-                {/* Recent Section */}
                 {filteredClips.recent.length > 0 && (
                     <section id="recent-section" className="scroll-mt-[140px]">
                         <div className="flex items-center gap-8 mb-4">
@@ -462,7 +425,6 @@ function PageContent() {
                     </section>
                 )}
 
-                {/* Floating action buttons - Add Clip + Delete */}
                 {!isMiniClip && (
                     <div className="fixed bottom-6 right-6 z-30 flex flex-col gap-3">
                         <Suspense fallback={null}>
@@ -489,7 +451,6 @@ function PageContent() {
                     </div>
                 )}
 
-                {/* Empty State */}
                 {filteredClips.pinned.length === 0 && filteredClips.recent.length === 0 && (
                     <div className="flex-col h-64 text-black flex items-center justify-center gap-2">
                         <p className="text-lg text-black text-center">

@@ -84,11 +84,6 @@ export function startTour() {
     tour.drive()
 }
 
-/**
- * Ends the tour immediately. The tour's overlay paints above the app, so a
- * panel opened while it runs (the settings panel, for one) would render
- * behind the dimmed overlay and look like the button did nothing.
- */
 export function closeTour() {
     if (!activeTour?.isActive()) return
     activeTour.destroy()
